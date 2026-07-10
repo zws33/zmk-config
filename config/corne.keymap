@@ -4,9 +4,17 @@
  * macOS-optimized layout with GACS home row mods.
  * Designed for Neovim, Android Studio (IntelliJ), and CLI workflows.
  *
- * GACS home row mods (left hand only, pinky to index):
- *   A=Gui  S=Alt  D=Ctrl  F=Shift
- * Right hand is plain keys for Vim hold-to-repeat (j/k).
+ * Mirrored GACS/SCAG home row mods (pinky to index):
+ *   Left:  A=Gui  S=Alt  D=Ctrl  F=Shift
+ *   Right: ;=Gui  L=Alt  K=Ctrl  J=Shift
+ * Positional hold-tap (hold-trigger-key-positions): a mod only engages
+ * when chorded with an opposite-hand key, so same-hand rolls never misfire.
+ * Note: this trades away Vim j/k hold-to-repeat (use counts / <C-d>/<C-u>).
+ *
+ * Combos (base layer only):
+ *   Openers  M+, -> (   ,+. -> {   .+/ -> [
+ *   Arrows   X+C -> ->  C+V -> =>
+ *   Caps Word  both outer pinky shifts
  *
  * Layers:
  *   0 BASE   - QWERTY + home row mods
@@ -30,15 +38,59 @@
 
 / {
     behaviors {
-        hm: homerow_mod {
+        // Left home-row mods: hold only engages when chorded with a RIGHT-hand key
+        hml: homerow_mod_left {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
-            tapping-term-ms = <280>;
-            quick-tap-ms = <200>;
+            tapping-term-ms = <200>;
+            quick-tap-ms = <175>;
             require-prior-idle-ms = <150>;
             flavor = "balanced";
             bindings = <&kp>, <&kp>;
+            hold-trigger-key-positions = <6 7 8 9 10 11 18 19 20 21 22 23 30 31 32 33 34 35 39 40 41>;
+            hold-trigger-on-release;
         };
+        // Right home-row mods: hold only engages when chorded with a LEFT-hand key
+        hmr: homerow_mod_right {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            tapping-term-ms = <200>;
+            quick-tap-ms = <175>;
+            require-prior-idle-ms = <150>;
+            flavor = "balanced";
+            bindings = <&kp>, <&kp>;
+            hold-trigger-key-positions = <0 1 2 3 4 5 12 13 14 15 16 17 24 25 26 27 28 29 36 37 38>;
+            hold-trigger-on-release;
+        };
+    };
+
+    macros {
+        arrow_thin: arrow_thin {          // ->
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&kp MINUS &kp GT>;
+        };
+        arrow_fat: arrow_fat {            // =>
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&kp EQUAL &kp GT>;
+        };
+    };
+
+    combos {
+        compatible = "zmk,combos";
+
+        // Both outer pinky shifts -> Caps Word (for CONSTANT_NAMES)
+        combo_caps_word { key-positions = <24 35>; bindings = <&caps_word>; };
+
+        // Opening brackets -> right hand, bottom row
+        combo_lparen { key-positions = <31 32>; bindings = <&kp LPAR>; layers = <BASE>; timeout-ms = <45>; require-prior-idle-ms = <100>; }; // M+,
+        combo_lbrc   { key-positions = <32 33>; bindings = <&kp LBRC>; layers = <BASE>; timeout-ms = <45>; require-prior-idle-ms = <100>; }; // ,+.
+        combo_lbkt   { key-positions = <33 34>; bindings = <&kp LBKT>; layers = <BASE>; timeout-ms = <45>; require-prior-idle-ms = <100>; }; // .+/
+
+        // Arrows -> left hand, bottom row
+        combo_arrow_thin { key-positions = <26 27>; bindings = <&arrow_thin>; layers = <BASE>; timeout-ms = <45>; require-prior-idle-ms = <100>; }; // X+C
+        combo_arrow_fat  { key-positions = <27 28>; bindings = <&arrow_fat>;  layers = <BASE>; timeout-ms = <45>; require-prior-idle-ms = <100>; }; // C+V
     };
 
     conditional_layers {
@@ -55,14 +107,14 @@
         base_layer {
 // -----------------------------------------------------------------------------------------
 // | ESC  |  Q  |  W  |  E  |  R  |  T  |   |  Y  |  U   |  I  |  O  |  P  |  `   |
-// | LCTL | A/G | S/A | D/C | F/S |  G  |   |  H  |  J   |  K  |  L  |  ;  |  '   |
+// | TAB  | A/G | S/A | D/C | F/S |  G  |   |  H  | J/S  | K/C | L/A | ;/G |  '   |
 // | LSFT |  Z  |  X  |  C  |  V  |  B  |   |  N  |  M   |  ,  |  .  |  /  | RSFT |
-//                     | ESC/GUI | LWR/TAB | BSPC |   | ENT | RSE/SPC | RGUI |
+//                     | GUI/ESC | LWR/TAB | BSPC |   | ENT | RSE/SPC | RGUI |
             bindings = <
-    &kp ESC   &kp Q      &kp W      &kp E       &kp R       &kp T       &kp Y  &kp U       &kp I       &kp O      &kp P         &kp GRAVE
-    &kp TAB   &hm LGUI A &hm LALT S &hm LCTRL D &hm LSHFT F &kp G       &kp H  &kp J       &kp K       &kp L      &kp SEMI      &kp SQT
-    &kp LSHFT &kp Z      &kp X      &kp C       &kp V       &kp B       &kp N  &kp M       &kp COMMA   &kp DOT    &kp FSLH      &kp RSHFT
-                                     &hm LGUI ESC &lt LOWER TAB &kp BSPC   &kp RET &lt RAISE SPACE &kp RGUI
+    &kp ESC   &kp Q       &kp W       &kp E        &kp R        &kp T       &kp Y  &kp U        &kp I        &kp O       &kp P          &kp GRAVE
+    &kp TAB   &hml LGUI A &hml LALT S &hml LCTRL D &hml LSHFT F &kp G       &kp H  &hmr LSHFT J &hmr LCTRL K &hmr LALT L &hmr LGUI SEMI &kp SQT
+    &kp LSHFT &kp Z       &kp X       &kp C        &kp V        &kp B       &kp N  &kp M        &kp COMMA    &kp DOT     &kp FSLH       &kp RSHFT
+                                      &mt LGUI ESC &lt LOWER TAB &kp BSPC   &kp RET &lt RAISE SPACE &kp RGUI
             >;
         };
 
